@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
     private var lastPlayedUrl: String = ""
     private var lastPlayedTime: Long = 0L
     private var lastBackPressTime: Long = 0L
-    private val homeUrl = "https://topplay.brtvs.top"
+    private val homeUrl = "https://topplay.brtvs.top/Android"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
