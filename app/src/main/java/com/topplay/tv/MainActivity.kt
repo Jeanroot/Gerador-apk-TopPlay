@@ -59,7 +59,7 @@ class MainActivity : AppCompatActivity() {
         webView.isFocusable = true
         webView.isFocusableInTouchMode = true
         webView.requestFocus()
-        webView.loadUrl("https://topplay.brtvs.top")
+        webView.loadUrl("https://topplay.brtvs.top/Android")
     }
 
     private fun hideSystemUI() {
