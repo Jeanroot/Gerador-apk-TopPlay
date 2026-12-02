@@ -184,9 +184,13 @@ class MainActivity : AppCompatActivity() {
         if (cleanPath.endsWith(".ts") && !lastPlayedUrl.substringBefore("?").lowercase().endsWith(".m3u8")) {
             return true
         }
-        val xtreamRegex = Regex(".*/(live|movie|series)/[^/]+/[^/]+/[0-9]+(\.[a-z0-9]+)?$", RegexOption.IGNORE_CASE)
-        if (xtreamRegex.matches(cleanPath)) {
-            return true
+        val segments = cleanPath.split("/")
+        val liveIdx = segments.indexOfFirst { it == "live" || it == "movie" || it == "series" }
+        if (liveIdx != -1 && liveIdx + 3 < segments.size) {
+            val streamId = segments[liveIdx + 3].substringBefore(".")
+            if (streamId.isNotEmpty() && streamId.all { it.isDigit() }) {
+                return true
+            }
         }
         return false
     }
@@ -194,10 +198,9 @@ class MainActivity : AppCompatActivity() {
     private fun injectStreamHooks() {
         val js = """
             (function() {
-                if (window.__topPlayHooksV5) return;
-                window.__topPlayHooksV5 = true;
+                if (window.__topPlayHooksV6) return;
+                window.__topPlayHooksV6 = true;
 
-                // Remove borda nativa do Android para evitar foco duplo na TV
                 var st = document.createElement('style');
                 st.textContent = '*:focus, *:focus-visible { outline: none !important; -webkit-tap-highlight-color: transparent !important; }';
                 document.head.appendChild(st);
@@ -207,7 +210,13 @@ class MainActivity : AppCompatActivity() {
                     var clean = u.split('?')[0].split('#')[0].toLowerCase();
                     if (clean.indexOf('api.php') !== -1 || clean.endsWith('.json') || clean.endsWith('.js') || clean.endsWith('.css') || clean.endsWith('.php')) return false;
                     if (clean.endsWith('.m3u8') || clean.endsWith('.mp4') || clean.endsWith('.mkv') || clean.endsWith('.ts')) return true;
-                    if (/\/(live|movie|series)\/[^\/]+\/[^\/]+\/\d+/.test(clean)) return true;
+                    var parts = clean.split('/');
+                    for (var i = 0; i < parts.length - 3; i++) {
+                        var idPart = parts[i + 3].split('.')[0];
+                        if ((parts[i] === 'live' || parts[i] === 'movie' || parts[i] === 'series') && idPart && !isNaN(idPart)) {
+                            return true;
+                        }
+                    }
                     return false;
                 }
 
@@ -356,25 +365,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleSmartBack() {
-        // 1º nível: Fecha o player nativo e volta para o conteúdo/episódios
         if (playerContainer.visibility == View.VISIBLE) {
             closeExoPlayer()
             return
         }
-        // 2º nível: Fecha vídeo HTML5 em tela cheia se houver
         if (customView != null) {
             webView.webChromeClient?.onHideCustomView()
             return
         }
 
-        // 3º nível: Verifica se está na tela inicial (.main-menu visível) ou dentro de uma tela de conteúdo
         val checkHomeJs = """
             (function() {
                 var mainMenu = document.querySelector('.main-menu');
                 var isHome = mainMenu && mainMenu.offsetParent !== null;
                 if (isHome) return 'home';
 
-                // Dispara o voltar interno do próprio Top Play (Escape / Backspace / botão voltar visível)
                 document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, which: 27, bubbles: true }));
                 document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', keyCode: 8, which: 8, bubbles: true }));
                 var btn = document.querySelector('.config-voltar, [class*="voltar"], [class*="back"]');
@@ -387,7 +392,6 @@ class MainActivity : AppCompatActivity() {
 
         webView.evaluateJavascript(checkHomeJs) { result ->
             if (result != null && result.contains("home")) {
-                // 4º nível: Só sai do app ao apertar Voltar 2 vezes na tela inicial
                 val now = System.currentTimeMillis()
                 if (now - lastBackPressTime < 2000) {
                     finish()
