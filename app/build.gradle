@@ -9,8 +9,8 @@ android {
         applicationId "com.topplay.tv"
         minSdk 21
         targetSdk 34
-        versionCode 3
-        versionName "3.0"
+        versionCode 5
+        versionName "5.0"
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions {
